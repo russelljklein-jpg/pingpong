@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ping Pong Tracker</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; max-width: 500px; margin: auto; }
+  input, select, button { display: block; margin: 10px 0; padding: 8px; width: 100%; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<h2>Ping Pong Tracker</h2>
+
+<div id="signup-login">
+  <h3>Sign Up / Login</h3>
+  <input type="text" id="username" placeholder="Username" maxlength="20" />
+  <input type="password" id="pin" placeholder="4-digit PIN" maxlength="4" pattern="\\d{4}" />
+  <button id="login-btn">Login / Sign Up</button>
+  <p id="login-msg" style="color:red;"></p>
+</div>
+
+<div id="game-log" class="hidden">
+  <h3>Log a Game</h3>
+  <select id="game-type">
+    <option value="singles">Singles</option>
+    <option value="doubles">Doubles</option>
+    <option value="other">Other</option>
+  </select>
+  <input type="number" id="player-score" placeholder="Your Score" min="0" />
+  <input type="number" id="opponent-score" placeholder="Opponent Score" min="0" />
+  <button id="log-game-btn">Log Game</button>
+
+  <h3>Stats</h3>
+  <p id="stats"></p>
+  <button id="logout-btn">Logout</button>
+</div>
+
+<script>
+  // Helper to get stored users/games
+  function getUsers() {
+    return JSON.parse(localStorage.getItem('users') || '{}');
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem('users', JSON.stringify(users));
+  }
+
+  let currentUser = null;
+
+  const loginBtn = document.getElementById('login-btn');
+  const loginMsg = document.getElementById('login-msg');
+  const signupLoginDiv = document.getElementById('signup-login');
+  const gameLogDiv = document.getElementById('game-log');
+  const statsP = document.getElementById('stats');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  loginBtn.onclick = () => {
+    const username = document.getElementById('username').value.trim();
+    const pin = document.getElementById('pin').value.trim();
+
+    if (!username || !/^\d{4}$/.test(pin)) {
+      loginMsg.textContent = 'Please enter valid username and 4-digit PIN.';
+      return;
+    }
+
+    const users = getUsers();
+
+    if (users[username]) {
+      // User exists, check PIN
+      if (users[username].pin === pin) {
+        currentUser = username;
+        loginMsg.textContent = '';
+        showGameLog();
+      } else {
+        loginMsg.textContent = 'Incorrect PIN.';
+      }
+    } else {
+      // Create new user
+      users[username] = { pin, games: [] };
+      saveUsers(users);
+      currentUser = username;
+      loginMsg.textContent = '';
+      showGameLog();
+    }
+  };
+
+  function showGameLog() {
+    signupLoginDiv.classList.add('hidden');
+    gameLogDiv.classList.remove('hidden');
+    updateStats();
+  }
+
+  function updateStats() {
+    const users = getUsers();
+    const games = users[currentUser].games;
+    const total = games.length;
+    let wins = 0;
+    let losses = 0;
+    games.forEach(g => {
+      if (g.playerScore > g.opponentScore) wins++;
+      else if (g.playerScore < g.opponentScore) losses++;
+    });
+    statsP.textContent = `Total games: ${total}, Wins: ${wins}, Losses: ${losses}`;
+  }
+
+  document.getElementById('log-game-btn').onclick = () => {
+    const gameType = document.getElementById('game-type').value;
+    const playerScore = parseInt(document.getElementById('player-score').value);
+    const opponentScore = parseInt(document.getElementById('opponent-score').value);
+
+    if (isNaN(playerScore) || isNaN(opponentScore)) {
+      alert('Please enter valid scores.');
+      return;
+    }
+
+    const users = getUsers();
+    users[currentUser].games.push({ gameType, playerScore, opponentScore, date: new Date().toISOString() });
+    saveUsers(users);
+    updateStats();
+    alert('Game logged!');
+  };
+
+  logoutBtn.onclick = () => {
+    currentUser = null;
+    signupLoginDiv.classList.remove('hidden');
+    gameLogDiv.classList.add('hidden');
+  };
+
+</script>
+
+</body>
+</html>
